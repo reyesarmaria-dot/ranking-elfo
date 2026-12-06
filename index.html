@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ranking Elfo Travieso</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter y Playfair Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #143d29 0%, #091e14 65%, #05110b 100%);
+            min-height: 100vh;
+        }
+        .font-festive {
+            font-family: 'Playfair Display', serif;
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(-3deg); }
+            50% { transform: translateY(-4px) rotate(3deg); }
+        }
+        .elf-float {
+            display: inline-block;
+            animation: floatSlow 3.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-emerald-950 pb-14">
+
+    <!-- Franja decorativa navideña superior -->
+    <div class="h-2 w-full bg-gradient-to-r from-red-700 via-amber-400 to-emerald-700"></div>
+
+    <!-- Encabezado principal -->
+    <header class="max-w-4xl mx-auto px-4 pt-7 pb-5">
+        <div class="bg-gradient-to-br from-red-900 via-red-800 to-red-950 rounded-3xl p-6 sm:p-8 shadow-2xl border-2 border-amber-400/50 relative overflow-hidden">
+            <div class="absolute -right-10 -top-10 w-44 h-44 bg-amber-400/15 rounded-full blur-2xl pointer-events-none"></div>
+            <div class="absolute -left-10 -bottom-10 w-44 h-44 bg-emerald-500/15 rounded-full blur-2xl pointer-events-none"></div>
+
+            <div class="relative flex flex-col md:flex-row md:items-center justify-between gap-5">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold uppercase tracking-wider mb-2.5">
+                        <span>🎄</span> Amigo Invisible Familiar
+                    </div>
+                    <h1 class="font-festive text-3xl sm:text-4xl md:text-5xl font-black text-amber-50 tracking-tight flex items-center gap-3">
+                        <span class="elf-float text-3xl sm:text-4xl">🧝‍♂️</span>
+                        <span>Ranking Elfo Travieso</span>
+                    </h1>
+                    <p class="text-red-100/90 text-xs sm:text-sm mt-2 max-w-xl">
+                        Clasificación oficial de puntos por sábado. Consulta cómo va cada familia y las travesuras del elfo.
+                    </p>
+                </div>
+
+                <!-- Estado y botones de acción -->
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-emerald-950/80 border border-emerald-400/40 text-emerald-200 text-xs font-bold shadow-inner">
+                        <span>☁️</span> Conectado
+                    </span>
+                    <span id="modeBadge" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-emerald-950/80 border border-emerald-400/40 text-emerald-200 text-xs font-bold shadow-inner">
+                        <span>🔒</span> Modo Solo Lectura
+                    </span>
+
+                    <button id="toggleAdminBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 active:scale-95 text-emerald-950 font-extrabold text-xs sm:text-sm shadow-lg transition-all cursor-pointer">
+                        <span id="adminBtnIcon">🔑</span>
+                        <span id="adminBtnText">Editar Puntos (Admin)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barra extra visible solo en modo Admin -->
+            <div id="adminToolbar" class="hidden relative mt-5 pt-4 border-t border-red-700/70 flex flex-wrap items-center justify-between gap-3">
+                <p class="text-xs text-amber-200 font-medium flex items-center gap-1.5">
+                    <span>✏️</span> Edición en directo: todo lo que cambies se guarda en la nube al instante
+                </p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="changePinBtn" type="button" class="px-3 py-1.5 rounded-xl bg-red-950/80 hover:bg-red-950 border border-amber-300/30 text-amber-200 text-xs font-semibold transition-colors cursor-pointer">
+                        Cambiar PIN
+                    </button>
+                    <button id="resetScoresBtn" type="button" class="px-3 py-1.5 rounded-xl bg-red-950/80 hover:bg-red-950 border border-red-400/40 text-red-200 text-xs font-semibold transition-colors cursor-pointer">
+                        Poner marcadores a 0
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido principal -->
+    <main class="max-w-4xl mx-auto px-4 space-y-6">
+
+        <!-- Barra rápida de resumen y compartir en WhatsApp -->
+        <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-50/95 backdrop-blur-md rounded-2xl px-5 py-3.5 shadow-lg border border-amber-200/70">
+            <div class="flex items-center gap-2.5 text-xs sm:text-sm text-emerald-950 font-semibold">
+                <span class="text-lg">🏆</span>
+                <span id="leaderBannerText">Cargando clasificación...</span>
+            </div>
+            <button id="shareWhatsappBtn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer shrink-0">
+                <span>📲</span>
+                <span>Copiar Ranking para WhatsApp</span>
+            </button>
+        </section>
+
+        <!-- Tarjetas de Clasificación en tiempo real (1º, 2º, 3º, 4º) -->
+        <section aria-label="Clasificación de familias" class="space-y-3.5" id="rankingContainer"></section>
+
+        <!-- Tabla resumen compacta por sábados -->
+        <section class="bg-amber-50/95 backdrop-blur-md rounded-3xl shadow-xl border border-amber-200/70 overflow-hidden">
+            <div class="px-5 py-4 bg-gradient-to-r from-emerald-950 to-emerald-900 border-b border-amber-400/30 flex items-center justify-between">
+                <h2 class="text-sm sm:text-base font-extrabold text-amber-50 flex items-center gap-2">
+                    <span>📊</span> Tabla General por Sábados
+                </h2>
+                <span class="text-[11px] font-semibold text-amber-200/90 uppercase tracking-wider">Suma automática</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-amber-100/80 text-emerald-950 text-xs font-extrabold uppercase tracking-wider border-b border-amber-200">
+                            <th class="py-3 px-4">Pos.</th>
+                            <th class="py-3 px-4">Familia</th>
+                            <th class="py-3 px-3 text-center">Sábado 1</th>
+                            <th class="py-3 px-3 text-center">Sábado 2</th>
+                            <th class="py-3 px-3 text-center">Sábado 3</th>
+                            <th class="py-3 px-4 text-right">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summaryTableBody" class="divide-y divide-amber-200/60 text-xs sm:text-sm"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Sección sencilla: Anotaciones y Retos del Elfo -->
+        <section class="bg-amber-50/95 backdrop-blur-md rounded-3xl shadow-xl border border-amber-200/70 p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-4 border-b border-amber-200/80">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-emerald-950 flex items-center gap-2">
+                        <span>📜</span> Anotaciones y Retos del Elfo
+                    </h2>
+                    <p class="text-xs text-stone-600 mt-0.5">
+                        Notas libres sobre las pruebas, pistas y travesuras de cada jornada.
+                    </p>
+                </div>
+                <span id="notesCountBadge" class="self-start sm:self-center px-3 py-1 rounded-full bg-amber-200/70 text-emerald-950 text-xs font-bold">0 notas</span>
+            </div>
+
+            <!-- Formulario de nota libre (visible solo cuando se desbloquea el modo Admin) -->
+            <form id="addNoteForm" class="hidden mb-5 p-4 rounded-2xl bg-white border-2 border-amber-300/80 shadow-sm space-y-3">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">
+                    ➕ Añadir nueva anotación o reto
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    <div class="sm:col-span-4">
+                        <label for="noteDateInput" class="block text-[11px] font-bold text-stone-500 uppercase mb-1">Fecha o Jornada</label>
+                        <input id="noteDateInput" type="text" placeholder="Ej: SÁBADO 2" required class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-stone-50 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-700">
+                    </div>
+                    <div class="sm:col-span-6">
+                        <label for="noteTextInput" class="block text-[11px] font-bold text-stone-500 uppercase mb-1">Descripción del reto o travesura</label>
+                        <input id="noteTextInput" type="text" placeholder="Ej: Familia Reyes-Sánchez superó la prueba (+10 pts)" required class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-stone-50 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-700">
+                    </div>
+                    <div class="sm:col-span-2 flex items-end">
+                        <button type="submit" class="w-full py-2 px-3 rounded-xl bg-emerald-800 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer">
+                            Guardar
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Lista de anotaciones visibles para toda la familia -->
+            <div id="notesList" class="space-y-2.5"></div>
+        </section>
+
+    </main>
+
+    <!-- Modal de PIN para proteger la edición -->
+    <div id="pinModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-amber-50 rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-amber-400">
+            <div class="text-center mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-red-900 text-amber-200 flex items-center justify-center text-2xl mx-auto mb-3 shadow">
+                    🔐
+                </div>
+                <h3 id="pinModalTitle" class="text-lg font-extrabold text-emerald-950">Acceso de Organizadora</h3>
+                <p id="pinModalDesc" class="text-xs text-stone-600 mt-1">
+                    Introduce tu PIN de 4 dígitos para editar los puntos.
+                </p>
+            </div>
+
+            <form id="pinForm" class="space-y-4">
+                <div>
+                    <input id="pinInput" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required autocomplete="off" class="w-full text-center text-2xl tracking-[0.6em] font-black py-3 px-4 rounded-2xl border-2 border-amber-300 bg-white text-emerald-950 focus:outline-none focus:border-emerald-700">
+                </div>
+
+                <div id="pinConfirmGroup" class="hidden">
+                    <label for="pinConfirmInput" class="block text-center text-xs font-bold text-stone-600 mb-1">Repite el PIN de 4 dígitos</label>
+                    <input id="pinConfirmInput" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="••••" autocomplete="off" class="w-full text-center text-2xl tracking-[0.6em] font-black py-3 px-4 rounded-2xl border-2 border-amber-300 bg-white text-emerald-950 focus:outline-none focus:border-emerald-700">
+                </div>
+
+                <p id="pinErrorMsg" class="hidden text-center text-xs font-bold text-red-700 bg-red-100 py-1.5 px-3 rounded-xl"></p>
+
+                <div class="flex items-center gap-2 pt-1">
+                    <button id="cancelPinBtn" type="button" class="w-1/2 py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 text-xs sm:text-sm font-bold transition-colors cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="w-1/2 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow transition-colors cursor-pointer">
+                        Confirmar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de confirmación para poner marcadores a 0 -->
+    <div id="resetModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-amber-50 rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-red-400 text-center">
+            <div class="text-3xl mb-2">⚠️</div>
+            <h3 class="text-lg font-extrabold text-emerald-950">¿Poner todos los puntos a 0?</h3>
+            <p class="text-xs text-stone-600 mt-1.5 mb-5">
+                Se reiniciarán a 0 las casillas de Sábado 1, Sábado 2 y Sábado 3 de las 4 familias. Las anotaciones del elfo se mantendrán intactas.
+            </p>
+            <div class="flex items-center gap-2">
+                <button id="cancelResetBtn" type="button" class="w-1/2 py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 text-xs sm:text-sm font-bold cursor-pointer">
+                    Cancelar
+                </button>
+                <button id="confirmResetBtn" type="button" class="w-1/2 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white text-xs sm:text-sm font-bold shadow cursor-pointer">
+                    Sí, poner a 0
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notificación flotante (Toast) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-3">
+        <div class="bg-emerald-950 text-amber-100 border border-amber-400/50 px-4 py-2.5 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold flex items-center gap-2">
+            <span id="toastIcon">📲</span>
+            <span id="toastText">¡Ranking Elfo Travieso copiado para WhatsApp!</span>
+        </div>
+    </div>
+
+    <script>
+        // Conexión directa a tu Firebase Realtime Database en Europa
+        const FIREBASE_DB_URL = 'https://ranking-elfos-default-rtdb.europe-west1.firebasedatabase.app/rankingElfo.json';
+        const STORAGE_KEY_PIN = 'ranking_elfo_travieso_pin_v1';
+
+        // Datos iniciales con tus puntuaciones y notas del Sábado 1 ya cargadas
+        const INITIAL_FAMILIES = [
+            { id: 'reyes-sanchez', name: 'Familia Reyes-Sánchez', icon: '🎅', sat1: 21, sat2: 0, sat3: 0 },
+            { id: 'abuelitos', name: 'Abuelitos', icon: '🕯️', sat1: 17, sat2: 0, sat3: 0 },
+            { id: 'reyes-median', name: 'Familia Reyes-Median', icon: '⛄', sat1: 15, sat2: 0, sat3: 0 },
+            { id: 'reyes-trigo', name: 'Familia Reyes-Trigo', icon: '🦌', sat1: 0, sat2: 0, sat3: 0 }
+        ];
+
+        const INITIAL_NOTES = [
+            { id: '1', date: 'SABADO 1', text: 'nombre familia reyes-sanchéz INDONGO +5' },
+            { id: '2', date: 'SABADO 1', text: '1ª FTO familia reyes-medina +10' },
+            { id: '3', date: 'SABADO 1', text: '1ª FTO Abuelitos +12 (BONUS POR HISTORIA)' },
+            { id: '4', date: 'SABADO 1', text: '1ª FTO familia reyes-sanchéz +16 (BONUS POR 2 FTOS)' },
+            { id: '5', date: 'SABADO 1', text: 'nombre familia reyes-medina COLORÍN +5' },
+            { id: '6', date: 'SABADO 1', text: 'nombre Abuelitos FAUSTINIANO +5' }
+        ];
+
+        // Estado principal de la aplicación
+        let state = {
+            families: JSON.parse(JSON.stringify(INITIAL_FAMILIES)),
+            notes: JSON.parse(JSON.stringify(INITIAL_NOTES)),
+            isAdmin: false,
+            pinMode: 'verify'
+        };
+
+        function setSyncStatus(status) {
+            const badge = document.getElementById('syncStatusBadge');
+            if (!badge) return;
+            if (status === 'saving') {
+                badge.innerHTML = '<span>⏳</span> Guardando...';
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold shadow-inner';
+            } else if (status === 'error') {
+                badge.innerHTML = '<span>⚠️</span> Sin conexión';
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-red-950/90 border border-red-400/50 text-red-200 text-xs font-bold shadow-inner';
+            } else {
+                badge.innerHTML = '<span>☁️</span> En directo';
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-emerald-950/80 border border-emerald-400/40 text-emerald-200 text-xs font-bold shadow-inner';
+            }
+        }
+
+        async function loadStateFromCloud(isBackgroundPoll = false) {
+            try {
+                const response = await fetch(FIREBASE_DB_URL + '?t=' + Date.now());
+                if (!response.ok) throw new Error('Error de red con Firebase');
+                const data = await response.json();
+
+                if (data && Array.isArray(data.families) && data.families.length === 4) {
+                    state.families = data.families;
+                    state.notes = Array.isArray(data.notes) ? data.notes : [];
+                    if (!isBackgroundPoll || !state.isAdmin) {
+                        renderRanking();
+                        renderNotes();
+                    }
+                } else if (!data && !isBackgroundPoll) {
+                    await saveStateToCloud();
+                }
+                setSyncStatus('ok');
+            } catch (e) {
+                console.error('Error leyendo Firebase:', e);
+                setSyncStatus('error');
+            }
+        }
+
+        async function saveStateToCloud() {
+            setSyncStatus('saving');
+            try {
+                const response = await fetch(FIREBASE_DB_URL, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        families: state.families,
+                        notes: state.notes,
+                        updatedAt: new Date().toISOString()
+                    })
+                });
+                if (!response.ok) throw new Error('No se pudo guardar en Firebase');
+                setSyncStatus('ok');
+            } catch (e) {
+                console.error('Error guardando en Firebase:', e);
+                setSyncStatus('error');
+                showToast('Error al guardar en la nube. Revisa tu conexión.', '⚠️');
+            }
+        }
+
+        function getSortedFamilies() {
+            return state.families
+                .map(fam => {
+                    const s1 = Number(fam.sat1) || 0;
+                    const s2 = Number(fam.sat2) || 0;
+                    const s3 = Number(fam.sat3) || 0;
+                    return {
+                        ...fam,
+                        sat1: s1,
+                        sat2: s2,
+                        sat3: s3,
+                        total: s1 + s2 + s3
+                    };
+                })
+                .sort((a, b) => b.total - a.total);
+        }
+
+        let toastTimer = null;
+        function showToast(message, icon = '🧝‍♂️') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastText').textContent = message;
+            document.getElementById('toastIcon').textContent = icon;
+            toast.classList.remove('opacity-0', 'translate-y-3');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-3');
+            }, 2600);
+        }
+
+        function renderRanking() {
+            const sorted = getSortedFamilies();
+            const container = document.getElementById('rankingContainer');
+            const tableBody = document.getElementById('summaryTableBody');
+            const leaderBanner = document.getElementById('leaderBannerText');
+
+            const rankBadges = [
+                { pos: '1º', medal: '🥇', cardBorder: 'border-amber-400 ring-2 ring-amber-400/40', badgeBg: 'bg-gradient-to-br from-amber-300 to-amber-500 text-emerald-950' },
+                { pos: '2º', medal: '🥈', cardBorder: 'border-stone-300', badgeBg: 'bg-gradient-to-br from-stone-200 to-stone-300 text-slate-800' },
+                { pos: '3º', medal: '🥉', cardBorder: 'border-amber-700/40', badgeBg: 'bg-gradient-to-br from-amber-600 to-amber-700 text-amber-50' },
+                { pos: '4º', medal: '🎄', cardBorder: 'border-amber-200/70', badgeBg: 'bg-emerald-900 text-amber-100' }
+            ];
+
+            const maxPoints = sorted[0].total;
+            const anyScored = sorted.some(f => f.sat1 !== 0 || f.sat2 !== 0 || f.sat3 !== 0);
+            if (!anyScored) {
+                leaderBanner.textContent = 'Todos los marcadores empiezan en 0 puntos. ¡Que empiecen los retos!';
+            } else {
+                const leaders = sorted.filter(f => f.total === maxPoints);
+                if (leaders.length === 1) {
+                    leaderBanner.innerHTML = `En cabeza: <strong class="text-red-800">${leaders[0].name}</strong> con <strong>${maxPoints} puntos</strong>`;
+                } else {
+                    const names = leaders.map(l => l.name).join(' y ');
+                    leaderBanner.innerHTML = `Empate en cabeza (${maxPoints} pts): <strong class="text-red-800">${names}</strong>`;
+                }
+            }
+
+            container.innerHTML = sorted.map((fam, index) => {
+                const style = rankBadges[index];
+                const saturdays = [
+                    { key: 'sat1', label: 'Sábado 1', val: fam.sat1 },
+                    { key: 'sat2', label: 'Sábado 2', val: fam.sat2 },
+                    { key: 'sat3', label: 'Sábado 3', val: fam.sat3 }
+                ];
+
+                return `
+                    <article class="bg-amber-50/95 backdrop-blur-md rounded-3xl p-4 sm:p-5 shadow-xl border-2 ${style.cardBorder} transition-all">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl ${style.badgeBg} flex flex-col items-center justify-center shadow-md shrink-0">
+                                    <span class="text-lg sm:text-xl leading-none">${style.medal}</span>
+                                    <span class="text-[11px] font-black mt-0.5">${style.pos}</span>
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xl">${fam.icon}</span>
+                                        <h3 class="text-base sm:text-lg font-extrabold text-emerald-950 leading-tight">${fam.name}</h3>
+                                    </div>
+                                    <p class="text-xs text-stone-500 mt-0.5">
+                                        Suma automática de los 3 sábados
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-4 gap-2 sm:gap-3 items-stretch">
+                                ${saturdays.map(sat => `
+                                    <div class="bg-white rounded-2xl p-2 sm:p-2.5 border border-amber-200/90 text-center flex flex-col justify-between shadow-sm">
+                                        <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-stone-500 block mb-1">
+                                            ${sat.label}
+                                        </span>
+                                        ${state.isAdmin ? `
+                                            <div class="flex items-center justify-center gap-1">
+                                                <button type="button" data-step="-1" data-fam="${fam.id}" data-sat="${sat.key}" aria-label="Restar 1 punto"
+                                                    class="w-6 h-7 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 font-black text-sm flex items-center justify-center cursor-pointer">
+                                                    -
+                                                </button>
+                                                <input type="number" data-input-fam="${fam.id}" data-input-sat="${sat.key}" value="${sat.val}"
+                                                    class="w-10 sm:w-12 h-7 text-center font-extrabold text-sm sm:text-base text-emerald-950 bg-amber-50 border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700">
+                                                <button type="button" data-step="1" data-fam="${fam.id}" data-sat="${sat.key}" aria-label="Sumar 1 punto"
+                                                    class="w-6 h-7 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-black text-sm flex items-center justify-center cursor-pointer">
+                                                    +
+                                                </button>
+                                            </div>
+                                        ` : `
+                                            <span class="text-lg sm:text-xl font-extrabold text-slate-800 py-0.5">
+                                                ${sat.val}
+                                            </span>
+                                        `}
+                                    </div>
+                                `).join('')}
+
+                                <div class="bg-gradient-to-b from-emerald-900 to-emerald-950 rounded-2xl p-2 sm:p-2.5 border border-amber-400/50 text-center flex flex-col justify-between shadow-md">
+                                    <span class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-amber-300 block mb-1">
+                                        Total
+                                    </span>
+                                    <span class="text-xl sm:text-2xl font-black text-white py-0.5">
+                                        ${fam.total}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            tableBody.innerHTML = sorted.map((fam, index) => `
+                <tr class="hover:bg-amber-100/50 transition-colors">
+                    <td class="py-3 px-4 font-extrabold text-emerald-950">${rankBadges[index].medal} ${rankBadges[index].pos}</td>
+                    <td class="py-3 px-4 font-bold text-slate-800">${fam.icon} ${fam.name}</td>
+                    <td class="py-3 px-3 text-center font-semibold text-slate-700">${fam.sat1}</td>
+                    <td class="py-3 px-3 text-center font-semibold text-slate-700">${fam.sat2}</td>
+                    <td class="py-3 px-3 text-center font-semibold text-slate-700">${fam.sat3}</td>
+                    <td class="py-3 px-4 text-right font-black text-emerald-900 text-sm sm:text-base">${fam.total} pts</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderNotes() {
+            const listEl = document.getElementById('notesList');
+            const badgeEl = document.getElementById('notesCountBadge');
+            const totalNotes = state.notes.length;
+
+            badgeEl.textContent = `${totalNotes} ${totalNotes === 1 ? 'nota' : 'notas'}`;
+
+            if (totalNotes === 0) {
+                listEl.innerHTML = `
+                    <p class="text-xs sm:text-sm text-stone-500 italic">
+                        Aún no hay anotaciones registradas. Cuando la organizadora apunte los retos aparecerán aquí.
+                    </p>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = state.notes.map(note => `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-2xl bg-white border border-amber-200/80 shadow-sm">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-1 rounded-xl bg-red-900 text-amber-100 text-xs font-bold shrink-0">
+                            ${escapeHtml(note.date)}
+                        </span>
+                        <span class="text-xs sm:text-sm font-medium text-slate-800">
+                            ${escapeHtml(note.text)}
+                        </span>
+                    </div>
+                    ${state.isAdmin ? `
+                        <button type="button" data-delete-note="${note.id}" class="self-end sm:self-center text-xs font-bold text-red-700 hover:text-red-900 bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-lg transition-colors cursor-pointer shrink-0">
+                            Eliminar
+                        </button>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function updateAdminUI() {
+            const modeBadge = document.getElementById('modeBadge');
+            const btnIcon = document.getElementById('adminBtnIcon');
+            const btnText = document.getElementById('adminBtnText');
+            const adminToolbar = document.getElementById('adminToolbar');
+            const addNoteForm = document.getElementById('addNoteForm');
+
+            if (state.isAdmin) {
+                modeBadge.innerHTML = '<span>🔓</span> Modo Edición Activo';
+                modeBadge.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-amber-300 text-emerald-950 text-xs font-extrabold shadow';
+                btnIcon.textContent = '🔒';
+                btnText.textContent = 'Bloquear Edición';
+                adminToolbar.classList.remove('hidden');
+                addNoteForm.classList.remove('hidden');
+            } else {
+                modeBadge.innerHTML = '<span>🔒</span> Modo Solo Lectura';
+                modeBadge.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-emerald-950/80 border border-emerald-400/40 text-emerald-200 text-xs font-bold shadow-inner';
+                btnIcon.textContent = '🔑';
+                btnText.textContent = 'Editar Puntos (Admin)';
+                adminToolbar.classList.add('hidden');
+                addNoteForm.classList.add('hidden');
+            }
+
+            renderRanking();
+            renderNotes();
+        }
+
+        function openPinModal(mode) {
+            state.pinMode = mode;
+            const modal = document.getElementById('pinModal');
+            const title = document.getElementById('pinModalTitle');
+            const desc = document.getElementById('pinModalDesc');
+            const confirmGroup = document.getElementById('pinConfirmGroup');
+            const errorMsg = document.getElementById('pinErrorMsg');
+            const pinInput = document.getElementById('pinInput');
+            const pinConfirmInput = document.getElementById('pinConfirmInput');
+
+            pinInput.value = '';
+            pinConfirmInput.value = '';
+            errorMsg.classList.add('hidden');
+
+            if (mode === 'create') {
+                title.textContent = 'Crear PIN de Organizadora';
+                desc.textContent = 'Elige un PIN numérico de 4 dígitos para que solo tú puedas editar los puntos.';
+                confirmGroup.classList.remove('hidden');
+            } else if (mode === 'change') {
+                title.textContent = 'Cambiar PIN de Organizadora';
+                desc.textContent = 'Introduce el nuevo PIN numérico de 4 dígitos.';
+                confirmGroup.classList.remove('hidden');
+            } else {
+                title.textContent = 'Acceso de Organizadora';
+                desc.textContent = 'Introduce tu PIN de 4 dígitos para desbloquear la edición.';
+                confirmGroup.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            setTimeout(() => pinInput.focus(), 50);
+        }
+
+        function closePinModal() {
+            document.getElementById('pinModal').classList.add('hidden');
+        }
+
+        document.getElementById('toggleAdminBtn').addEventListener('click', () => {
+            if (state.isAdmin) {
+                state.isAdmin = false;
+                updateAdminUI();
+                showToast('Edición bloqueada (Modo Solo Lectura)', '🔒');
+                return;
+            }
+            const savedPin = localStorage.getItem(STORAGE_KEY_PIN);
+            openPinModal(savedPin ? 'verify' : 'create');
+        });
+
+        document.getElementById('changePinBtn').addEventListener('click', () => {
+            if (!state.isAdmin) return;
+            openPinModal('change');
+        });
+
+        document.getElementById('cancelPinBtn').addEventListener('click', closePinModal);
+
+        document.getElementById('pinForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const pin = document.getElementById('pinInput').value.trim();
+            const confirmPin = document.getElementById('pinConfirmInput').value.trim();
+            const errorMsg = document.getElementById('pinErrorMsg');
+
+            if (!/^\d{4}$/.test(pin)) {
+                errorMsg.textContent = 'El PIN debe tener exactamente 4 números.';
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+
+            if (state.pinMode === 'create' || state.pinMode === 'change') {
+                if (pin !== confirmPin) {
+                    errorMsg.textContent = 'Los dos PIN introducidos no coinciden.';
+                    errorMsg.classList.remove('hidden');
+                    return;
+                }
+                localStorage.setItem(STORAGE_KEY_PIN, pin);
+                state.isAdmin = true;
+                closePinModal();
+                updateAdminUI();
+                showToast(state.pinMode === 'create' ? 'PIN creado y edición activada' : 'PIN actualizado correctamente', '🔓');
+                return;
+            }
+
+            const savedPin = localStorage.getItem(STORAGE_KEY_PIN);
+            if (pin === savedPin) {
+                state.isAdmin = true;
+                closePinModal();
+                updateAdminUI();
+                showToast('Modo edición desbloqueado', '🔓');
+            } else {
+                errorMsg.textContent = 'PIN incorrecto. Inténtalo de nuevo.';
+                errorMsg.classList.remove('hidden');
+                document.getElementById('pinInput').value = '';
+                document.getElementById('pinInput').focus();
+            }
+        });
+
+        document.getElementById('rankingContainer').addEventListener('click', (e) => {
+            if (!state.isAdmin) return;
+            const stepBtn = e.target.closest('button[data-step]');
+            if (!stepBtn) return;
+
+            const famId = stepBtn.dataset.fam;
+            const satKey = stepBtn.dataset.sat;
+            const delta = parseInt(stepBtn.dataset.step, 10);
+
+            const fam = state.families.find(f => f.id === famId);
+            if (!fam) return;
+
+            fam[satKey] = (Number(fam[satKey]) || 0) + delta;
+            renderRanking();
+            saveStateToCloud();
+        });
+
+        document.getElementById('rankingContainer').addEventListener('change', (e) => {
+            if (!state.isAdmin) return;
+            const input = e.target.closest('input[data-input-fam]');
+            if (!input) return;
+
+            const famId = input.dataset.inputFam;
+            const satKey = input.dataset.inputSat;
+            const val = parseInt(input.value, 10);
+
+            const fam = state.families.find(f => f.id === famId);
+            if (!fam) return;
+
+            fam[satKey] = isNaN(val) ? 0 : val;
+            renderRanking();
+            saveStateToCloud();
+            showToast('Puntos actualizados en directo', '✅');
+        });
+
+        document.getElementById('resetScoresBtn').addEventListener('click', () => {
+            if (!state.isAdmin) return;
+            document.getElementById('resetModal').classList.remove('hidden');
+        });
+
+        document.getElementById('cancelResetBtn').addEventListener('click', () => {
+            document.getElementById('resetModal').classList.add('hidden');
+        });
+
+        document.getElementById('confirmResetBtn').addEventListener('click', () => {
+            if (!state.isAdmin) return;
+            state.families.forEach(f => {
+                f.sat1 = 0;
+                f.sat2 = 0;
+                f.sat3 = 0;
+            });
+            renderRanking();
+            saveStateToCloud();
+            document.getElementById('resetModal').classList.add('hidden');
+            showToast('Todos los marcadores se han puesto a 0', '🔄');
+        });
+
+        document.getElementById('addNoteForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!state.isAdmin) return;
+
+            const dateInput = document.getElementById('noteDateInput');
+            const textInput = document.getElementById('noteTextInput');
+            const dateVal = dateInput.value.trim();
+            const textVal = textInput.value.trim();
+
+            if (!dateVal || !textVal) return;
+
+            state.notes.unshift({
+                id: Date.now().toString(),
+                date: dateVal,
+                text: textVal
+            });
+
+            dateInput.value = '';
+            textInput.value = '';
+            renderNotes();
+            saveStateToCloud();
+            showToast('Anotación guardada en directo', '📜');
+        });
+
+        document.getElementById('notesList').addEventListener('click', (e) => {
+            if (!state.isAdmin) return;
+            const delBtn = e.target.closest('button[data-delete-note]');
+            if (!delBtn) return;
+
+            const noteId = delBtn.dataset.deleteNote;
+            state.notes = state.notes.filter(n => n.id !== noteId);
+            renderNotes();
+            saveStateToCloud();
+            showToast('Anotación eliminada', '🗑️');
+        });
+
+        document.getElementById('shareWhatsappBtn').addEventListener('click', () => {
+            const sorted = getSortedFamilies();
+            const medals = ['🥇', '🥈', '🥉', '4️⃣'];
+
+            let summary = `🧝‍♂️🎄 *RANKING ELFO TRAVIESO* 🎄🧝‍♂️\n\n`;
+            sorted.forEach((fam, idx) => {
+                summary += `${medals[idx]} *${fam.name}*: *${fam.total} pts* (Sáb 1: ${fam.sat1} | Sáb 2: ${fam.sat2} | Sáb 3: ${fam.sat3})\n`;
+            });
+            summary += `\n✨ ¡A por el siguiente sábado!`;
+
+            const tempArea = document.createElement('textarea');
+            tempArea.value = summary;
+            tempArea.style.position = 'fixed';
+            tempArea.style.left = '-9999px';
+            document.body.appendChild(tempArea);
+            tempArea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast('¡Ranking Elfo Travieso copiado para WhatsApp!', '📲');
+            } catch (err) {
+                showToast('No se pudo copiar automáticamente', '⚠️');
+            }
+            document.body.removeChild(tempArea);
+        });
+
+        window.addEventListener('load', async () => {
+            updateAdminUI();
+            await loadStateFromCloud(false);
+            // Comprobar actualizaciones automáticamente cada 10 segundos
+            setInterval(() => loadStateFromCloud(true), 10000);
+        });
+    </script>
+
+</body>
+</html>
